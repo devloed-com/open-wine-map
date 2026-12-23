@@ -20,7 +20,7 @@ from shapely.geometry import shape
 from shapely.ops import unary_union
 
 from _lib.aires import lookup as lookup_aire
-from _lib.dgc_village_overrides import DGC_VILLAGE_INSEE
+from _lib.dgc_village_overrides import DGC_SEAT_ONLY, DGC_VILLAGE_INSEE
 from _lib.es.baleares import ines_for_island
 from _lib.es.commune_list import (
     parse_ccaa_wide,
@@ -361,6 +361,24 @@ def union_from_insee(
     return unary_union(geoms), stats
 
 
+def override_seats(id_denom: str, former, names: dict[str, str]) -> dict[str, dict]:
+    """The seat-only entries of `DGC_SEAT_ONLY` for one DGC, in the shape
+    `union_from_insee` takes: each code is drawn as the outline of the commune
+    déléguée that bears it, not the whole commune nouvelle. The override path
+    bypasses `narrowed_seats` (no cahier text to read), so the table says it.
+    A code without a seat outline stays whole."""
+    out: dict[str, dict] = {}
+    seats = getattr(former, "seats", None) or {}
+    for code in DGC_SEAT_ONLY.get(id_denom, ()):
+        if code in seats:
+            seat_name = former.seat_names.get(code) or code
+            out[code] = {
+                "parts": [code], "names": [seat_name], "geoms": [seats[code]],
+                "why": "override", "evidence": "", "today": names.get(code, seat_name),
+            }
+    return out
+
+
 def _find_sibling_umbrella(
     name: str,
     siblings: list[tuple[str, object, object, str]] | None,
@@ -451,7 +469,10 @@ def resolve_dgc_geometry(
     # 2. dgc-village-override
     override_insee = DGC_VILLAGE_INSEE.get(id_denom)
     if override_insee:
-        geom, stats = union_from_insee(override_insee, insee_idx, former)
+        geom, stats = union_from_insee(
+            override_insee, insee_idx, former,
+            override_seats(id_denom, former, insee_names or {}),
+        )
         if geom is not None and not geom.is_empty:
             return DGCGeomResult(geom=geom, source="dgc-village-override", stats=stats)
 

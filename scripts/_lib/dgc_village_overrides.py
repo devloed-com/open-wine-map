@@ -19,11 +19,11 @@ Two layers feed `DGC_VILLAGE_INSEE`:
 
      Aÿ + Bisseuil + Mareuil-sur-Aÿ  → 51030  Aÿ-Champagne (2016)
      Louvois + Tauxières-Mutry       → 51564  Val de Livre (2016)
-     Vertus + Voipreux + Gionges     → 51612  Blancs-Coteaux (2019)
+     Vertus + Voipreux + Gionges + Oger → 51612  Blancs-Coteaux (2018)
      Coligny                          → 51158  Val-des-Marais (2016)
      Villeneuve-Renneville            → 51627  Villeneuve-Renneville-Chevigny
      Vaudemanges (cahier spelling)    → 51599  Vaudemange
-     Oger + Le Mesnil-sur-Oger        → 51367  Le Mesnil-sur-Oger (2025)
+     Oger (commune déléguée)          → 51612  Blancs-Coteaux (2018); Oger itself is code 51411
 
    Premier cru is the SUPERSET of grand cru villages (17) + 41 PC-only.
 
@@ -57,14 +57,19 @@ from pathlib import Path
 _CHAMPAGNE_GRAND_CRU_INSEE: set[str] = {
     "51007",  # Ambonnay
     "51029",  # Avize
-    "51030",  # Aÿ-Champagne (formerly Aÿ)
+    "51030",  # Aÿ (the seat of Aÿ-Champagne; seat outline only, see DGC_SEAT_ONLY:
+              # Bisseuil and Mareuil-sur-Aÿ are premier cru only)
     "51044",  # Beaumont-sur-Vesle
     "51079",  # Bouzy
     "51153",  # Chouilly
     "51196",  # Cramant
-    "51564",  # Val de Livre (formerly Louvois)
+    "51331",  # Louvois (commune déléguée of Val de Livre 51564; own outline —
+              # the code 51564 is Tauxières-Mutry, premier cru only)
     "51338",  # Mailly-Champagne
-    "51367",  # Le Mesnil-sur-Oger (now also covers former Oger)
+    "51367",  # Le Mesnil-sur-Oger
+    "51411",  # Oger (commune déléguée of Blancs-Coteaux 51612 since 2018-01-01;
+              # drawn by its own outline, never the whole of Blancs-Coteaux, which
+              # takes in Vertus and Voipreux — premier cru only)
     "51413",  # Oiry
     "51450",  # Puisieulx
     "51536",  # Sillery
@@ -109,13 +114,37 @@ _CHAMPAGNE_PREMIER_CRU_EXTRA_INSEE: set[str] = {
     "51580",  # Trépail
     "51584",  # Trois-Puits
     "51599",  # Vaudemange
-    "51612",  # Blancs-Coteaux (formerly Vertus and Voipreux)
+    "51612",  # Vertus (the seat of Blancs-Coteaux; seat outline only, see
+              # DGC_SEAT_ONLY: Gionges is not in the cahier's list)
+    "51651",  # Voipreux (commune déléguée of Blancs-Coteaux)
     "51622",  # Ville-Dommange
     "51627",  # Villeneuve-Renneville-Chevigny
     "51629",  # Villers-Allerand
     "51631",  # Villers-aux-Nœuds
     "51636",  # Villers-Marmery
     "51657",  # Vrigny
+}
+
+
+# Codes that stand for a commune nouvelle the cahier names only by its seat,
+# so the seat's own outline is drawn, not the whole commune: a commune nouvelle
+# keeps its seat's INSEE code (Aÿ and Vertus are the communes déléguées bearing
+# 51030 and 51612). Keyed by id_denomination_geo, as DGC_VILLAGE_INSEE.
+# Verified 2026-12-23 against the cahier (décret du 22 novembre 2010, II b, c)
+# and geo.api.gouv.fr communes_associees_deleguees:
+#   56 grand cru: « Ay » = the seat of Aÿ-Champagne (10.6 km² of 32.1); Bisseuil
+#      and Mareuil-sur-Ay are in the premier cru list only.
+#   57 premier cru: « Vertus » + « Voipreux » + Oger (grand cru) are the former
+#      communes of Blancs-Coteaux the cahier names; Gionges (10.7 km²) is not.
+#      In 57 Aÿ-Champagne and Val de Livre stay whole: the cahier names all
+#      their former communes (Ay, Bisseuil, Mareuil-sur-Ay; Louvois, Tauxières).
+# Not narrowed, left for a decision: 51158 « Coligny (Val-des-Marais) » — the
+# bracket names the commune of today, so whether it restricts the list to the
+# seat is a reading, and the seat has no outline of its own (the layer lists
+# only its three associated communes).
+DGC_SEAT_ONLY: dict[str, frozenset[str]] = {
+    "56": frozenset({"51030"}),
+    "57": frozenset({"51612"}),
 }
 
 
